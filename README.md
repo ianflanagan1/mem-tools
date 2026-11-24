@@ -60,4 +60,5 @@ cd ~/projects/cli/mem-tools
 devbox run -- task setup   # uv sync, then links mem into ~/.local/bin
 devbox run -- task test    # pytest
 devbox run -- task lint    # ruff check and format
+devbox run -- task check   # lint, then test, failing on any problem
 ```
