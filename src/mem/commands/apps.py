@@ -45,7 +45,7 @@ def register(subparsers: cli.Subparsers) -> None:
         "list memory use by app; name one to see inside it",
         _DESCRIPTION,
         _Arguments,
-        lambda args: apps(args.filter, args.depth, args.everything, args.sample),
+        lambda args: apps(args.filter, args.depth, everything=args.everything, sample=args.sample),
     )
     _ = parser.add_argument("filter", nargs="?", help="show only apps whose name contains this")
     _ = parser.add_argument(
@@ -57,19 +57,21 @@ def register(subparsers: cli.Subparsers) -> None:
     options.add_sample(parser)
 
 
-def apps(filter: str | None, depth: int | None, everything: bool, sample: float) -> NothingToDo:
+def apps(
+    name_filter: str | None, depth: int | None, *, everything: bool, sample: float
+) -> NothingToDo:
     found = survey.take(sample)
     nodes = render.by_app(found.items, time.time())
     small = []
-    if filter:
-        nodes = render.matching(nodes, filter)
+    if name_filter:
+        nodes = render.matching(nodes, name_filter)
         if not nodes:
-            raise Precondition(f"No app's name contains {filter!r}.")
+            raise Precondition(f"No app's name contains {name_filter!r}.")
     elif not everything:
         small = [node for node in nodes if node.memory < SMALL]
         nodes = nodes[: len(nodes) - len(small)]
     colour = Style.for_stream()
-    print("\n".join(render.lines(nodes, depth or (3 if filter else 1), colour)))
+    print("\n".join(render.lines(nodes, depth or (3 if name_filter else 1), colour)))
     if small:
         print(f"{len(small)} more under {size(SMALL)}, {size(sum(n.memory for n in small))} in all")
     print()

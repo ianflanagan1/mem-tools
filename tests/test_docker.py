@@ -1,11 +1,16 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
+import msgspec
+
 from mem.docker import items, parse, size
 
 
-def inspected(id: str, name: str, project: str | None = None, service: str | None = None) -> dict:
-    labels = {}
+def inspected(
+    cid: str, name: str, project: str | None = None, service: str = ""
+) -> dict[str, object]:
+    """One container as `docker inspect` describes it."""
+    labels: dict[str, str] = {}
     if project:
         labels = {
             "com.docker.compose.project": project,
@@ -13,19 +18,28 @@ def inspected(id: str, name: str, project: str | None = None, service: str | Non
             "com.docker.compose.project.working_dir": f"/p/{project}",
         }
     return {
-        "Id": id,
+        "Id": cid,
         "Name": f"/{name}",
         "Config": {"Labels": labels},
         "State": {"StartedAt": "2026-10-12T17:47:31.123456789Z"},
     }
 
 
-def stats(id: str, memory: str, cpu: str = "0.50%") -> dict:
-    return {"Container": id, "MemUsage": f"{memory} / 1.913GiB", "CPUPerc": cpu}
+def stats(cid: str, memory: str, cpu: str = "0.50%") -> dict[str, str]:
+    """One container's line of `docker stats --format '{{json .}}'`."""
+    return {"Container": cid, "MemUsage": f"{memory} / 1.913GiB", "CPUPerc": cpu}
+
+
+def output(containers: list[dict[str, object]], rows: list[dict[str, str]]) -> tuple[str, str]:
+    """What `docker inspect` and `docker stats` print for these containers."""
+    lines = [msgspec.json.encode(row).decode() + "\n" for row in rows]
+    return msgspec.json.encode(containers).decode(), "".join(lines)
 
 
 def test_a_container_is_read_from_inspect_and_stats():
-    [c] = parse([inspected("a1", "app-db-1", "app", "db")], [stats("a1", "43.5MiB", "1.50%")])
+    [c] = parse(
+        *output([inspected("a1", "app-db-1", "app", "db")], [stats("a1", "43.5MiB", "1.50%")])
+    )
     assert (c.name, c.project, c.service, c.working_dir) == (
         "app-db-1",
         "app",
@@ -38,8 +52,10 @@ def test_a_container_is_read_from_inspect_and_stats():
 
 def test_containers_of_one_compose_project_are_one_item_with_a_part_each():
     found = parse(
-        [inspected("a1", "app-db-1", "app", "db"), inspected("a2", "app-web-1", "app", "web")],
-        [stats("a1", "40MiB"), stats("a2", "10MiB")],
+        *output(
+            [inspected("a1", "app-db-1", "app", "db"), inspected("a2", "app-web-1", "app", "web")],
+            [stats("a1", "40MiB"), stats("a2", "10MiB")],
+        )
     )
     [item] = items(found, in_vm=True)
     assert (item.kind, item.name, item.cwd, item.in_vm) == ("compose", "app", Path("/p/app"), True)
@@ -49,7 +65,7 @@ def test_containers_of_one_compose_project_are_one_item_with_a_part_each():
 
 
 def test_a_container_started_without_compose_is_its_own_item():
-    found = parse([inspected("b1", "scratch"), inspected("b2", "other")], [])
+    found = parse(*output([inspected("b1", "scratch"), inspected("b2", "other")], []))
     assert [(i.kind, i.name, i.stop) for i in items(found, in_vm=False)] == [
         ("container", "scratch", "docker stop scratch"),
         ("container", "other", "docker stop other"),

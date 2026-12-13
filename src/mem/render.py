@@ -34,7 +34,7 @@ def by_app(items: list[Item], now: float) -> list[Node]:
     apps: dict[str, list[Item]] = {}
     for item in items:
         apps.setdefault(item.app, []).append(item)
-    nodes = []
+    nodes: list[Node] = []
     for app, members in apps.items():
         count = sum(len(i.pids) for i in members)
         note = f"{count} process{'es' if count != 1 else ''}"
@@ -55,7 +55,7 @@ def by_project(items: list[Item], locator: Locator, now: float) -> list[Node]:
             continue
         project, worktree = (place.project, place.worktree) if place else (OTHER, None)
         projects.setdefault(project, {}).setdefault(worktree, []).append(item)
-    nodes = []
+    nodes: list[Node] = []
     for project, worktrees in projects.items():
         members = [i for group in worktrees.values() for i in group]
         named = [w for w in worktrees if w is not None]
@@ -66,21 +66,21 @@ def by_project(items: list[Item], locator: Locator, now: float) -> list[Node]:
                 Node(
                     w,
                     sum(i.memory for i in worktrees[w]),
-                    _kinds(worktrees[w], now),
+                    _kinds(worktrees[w]),
                     _items(worktrees[w], now),
                 )
                 for w in named
             ]
             children += _items(worktrees.get(None, []), now)
         nodes.append(
-            Node(project, sum(i.memory for i in members), _kinds(members, now), _ranked(children))
+            Node(project, sum(i.memory for i in members), _kinds(members), _ranked(children))
         )
     return sorted(_ranked(nodes), key=lambda node: node.label == OTHER)
 
 
 def describe(item: Item, now: float) -> str:
     """What an item's line says after its name: idle time, pids, where it is, what's in it."""
-    notes = []
+    notes: list[str] = []
     if item.kind == "claude":
         notes.append(
             "busy" if item.idle_since is None else f"idle {duration(now - item.idle_since)}"
@@ -99,7 +99,7 @@ def describe(item: Item, now: float) -> str:
 
 def lines(nodes: list[Node], depth: int, colour: Style, width: int = 34) -> list[str]:
     """The tree to depth levels. A node with hidden children shows the count it hides."""
-    out = []
+    out: list[str] = []
 
     def walk(node: Node, level: int) -> None:
         label = "  " * level + node.label
@@ -140,11 +140,11 @@ def _items(items: list[Item], now: float) -> list[Node]:
     )
 
 
-def _kinds(items: list[Item], now: float) -> str:
+def _kinds(items: list[Item]) -> str:
     """A summary such as "claude ×9 (7 idle) · compose ×1"."""
     counts = Counter(_kind_name(item) for item in items)
     idle = sum(1 for i in items if i.kind == "claude" and i.idle_since is not None)
-    parts = []
+    parts: list[str] = []
     for kind, count in counts.most_common():
         text = kind if count == 1 else f"{kind} ×{count}"
         if kind == "claude" and idle:

@@ -43,7 +43,7 @@ def vm_stop(procs: list[Proc]) -> str | None:
 
 
 def _ancestors() -> set[int]:
-    pids = set()
+    pids: set[int] = set()
     process: psutil.Process | None = psutil.Process(os.getpid())
     while process is not None and process.pid not in pids:
         pids.add(process.pid)

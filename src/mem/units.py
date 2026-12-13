@@ -2,16 +2,19 @@
 
 import re
 
+# A size below this many of its unit shows one decimal place.
+_ONE_DECIMAL_BELOW = 10
+
 
 def size(count: int) -> str:
     """Bytes in the largest unit that keeps a whole number in front: 512 B, 340 MB, 1.2 GB.
 
     Units are powers of 1024, labelled as Activity Monitor and free(1) label them.
     """
-    for unit, power in (("GB", 3), ("MB", 2), ("KB", 1)):
-        if count >= 1024**power:
-            value = count / 1024**power
-            return f"{value:.1f} {unit}" if value < 10 else f"{value:.0f} {unit}"
+    for unit, factor in (("GB", 2**30), ("MB", 2**20), ("KB", 2**10)):
+        if count >= factor:
+            value = count / factor
+            return f"{value:.1f} {unit}" if value < _ONE_DECIMAL_BELOW else f"{value:.0f} {unit}"
     return f"{count} B"
 
 

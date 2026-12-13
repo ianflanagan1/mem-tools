@@ -56,8 +56,8 @@ def linux_level(psi: str | None, available_share: float) -> str:
             return CRITICAL
         return WARNING if available_share < WARNING_AVAILABLE else NORMAL
     averages = {
-        kind: float(avg60)
-        for kind, avg60 in re.findall(r"^(some|full) .*?avg60=([\d.]+)", psi, flags=re.M)
+        line[1]: float(line[2])
+        for line in re.finditer(r"^(some|full) .*?avg60=([\d.]+)", psi, flags=re.MULTILINE)
     }
     if averages.get("full", 0.0) >= CRITICAL_FULL:
         return CRITICAL

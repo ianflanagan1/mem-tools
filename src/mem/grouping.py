@@ -42,7 +42,7 @@ def items(
     # Items every process of one program joins wherever it sits in the tree: one per app
     # bundle, and one for the container VM and its helpers.
     shared: dict[str, Item] = {}
-    stack = [(root, None) for root in roots]
+    stack: list[tuple[Proc, Item | None]] = [(root, None) for root in roots]
     while stack:
         proc, parent_item = stack.pop()
         item = _claude(proc, sessions.get(proc.pid)) if _is_claude(proc, sessions) else None

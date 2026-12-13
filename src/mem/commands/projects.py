@@ -51,16 +51,16 @@ def register(subparsers: cli.Subparsers) -> None:
     options.add_sample(parser)
 
 
-def projects(filter: str | None, depth: int | None, sample: float) -> NothingToDo:
+def projects(name_filter: str | None, depth: int | None, sample: float) -> NothingToDo:
     found = survey.take(sample)
     nodes = render.by_project(found.items, Locator(survey.projects_root()), time.time())
-    if filter:
-        nodes = render.matching(nodes, filter)
+    if name_filter:
+        nodes = render.matching(nodes, name_filter)
         if not nodes:
-            raise Precondition(f"No project's name contains {filter!r}.")
+            raise Precondition(f"No project's name contains {name_filter!r}.")
     if not found.docker_running:
         print("Docker isn't answering, so containers aren't listed.")
     colour = Style.for_stream()
-    print("\n".join(render.lines(nodes, depth or (4 if filter else 2), colour)))
+    print("\n".join(render.lines(nodes, depth or (4 if name_filter else 2), colour)))
     print()
     return NothingToDo(headroom.summary(found.headroom))

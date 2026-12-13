@@ -3,7 +3,7 @@ name = "mem-tools"
 version = "0.1.0"
 description = "How close a development machine is to running out of memory, what's using it by app and by project, and what's safe to stop."
 requires-python = ">=3.13"
-dependencies = ["cli-kit", "psutil>=6"]
+dependencies = ["cli-kit", "psutil>=6", "msgspec>=0.19"]
 
 [project.scripts]
 mem = "mem.__main__:main"

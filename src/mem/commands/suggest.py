@@ -70,7 +70,11 @@ def suggest(sample: float, idle: float) -> NothingToDo:
             print(f"       {item.stop}")
         if item.note:
             print(colour(GREY, f"       {item.note}"))
-    kills = [s.item.stop for s in ranked if s.confidence == LIKELY and s.item.kind == "claude"]
+    kills = [
+        s.item.stop
+        for s in ranked
+        if s.confidence == LIKELY and s.item.kind == "claude" and s.item.stop is not None
+    ]
     if len(kills) > 1:
         pids = " ".join(stop.removeprefix("kill ") for stop in kills)
         print(f"\nEvery likely Claude session at once:\n       kill {pids}")
@@ -78,5 +82,5 @@ def suggest(sample: float, idle: float) -> NothingToDo:
     host = sum(s.item.memory for s in ranked if not s.item.in_vm)
     return NothingToDo(
         f"{len(ranked)} suggestion{'s' if len(ranked) != 1 else ''}, freeing up to"
-        f" {size(host)} for the host. {headroom.summary(found.headroom)}"
+        + f" {size(host)} for the host. {headroom.summary(found.headroom)}"
     )

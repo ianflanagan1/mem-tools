@@ -6,10 +6,11 @@ there, and the last activity is also taken from the session's transcript under
 ~/.claude/projects, which is written on every message.
 """
 
-import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
+
+import msgspec
 
 from mem.model import Proc
 
@@ -31,28 +32,48 @@ def config_dir() -> Path:
 
 def sessions(config: Path) -> dict[int, Session]:
     """The sessions recorded under config, by pid. A record that can't be read is skipped."""
-    found = {}
+    found: dict[int, Session] = {}
     for path in (config / "sessions").glob("*.json"):
         try:
-            record = json.loads(path.read_text())
-            pid = int(record["pid"])
-        except (OSError, ValueError, KeyError, TypeError):
+            record = msgspec.json.decode(path.read_bytes(), type=dict[str, object])
+        except (OSError, msgspec.DecodeError):
             continue
-        session_id = record.get("sessionId")
+        pid = _pid(record.get("pid"))
+        if pid is None:
+            continue
+        session_id = _text(record.get("sessionId"))
         updated = record.get("updatedAt")
         times = [updated / 1000] if isinstance(updated, int | float) else []
         if session_id and (transcript := _transcript(config, session_id)):
             times.append(transcript.stat().st_mtime)
+        cwd = _text(record.get("cwd"))
         found[pid] = Session(
             pid=pid,
             session_id=session_id,
-            cwd=Path(record["cwd"]) if record.get("cwd") else None,
-            name=record.get("name"),
+            cwd=Path(cwd) if cwd else None,
+            name=_text(record.get("name")),
             busy=record.get("status") == "busy",
             last_active=max(times) if times else None,
-            entrypoint=record.get("entrypoint"),
+            entrypoint=_text(record.get("entrypoint")),
         )
     return found
+
+
+def _pid(value: object) -> int | None:
+    """A record's pid, written as a number or as a string of digits; None when it's neither."""
+    if isinstance(value, int | float):
+        return int(value)
+    if isinstance(value, str):
+        try:
+            return int(value)
+        except ValueError:
+            return None
+    return None
+
+
+def _text(value: object) -> str | None:
+    """A field that should be a string, or None when it's missing or isn't one."""
+    return value if isinstance(value, str) else None
 
 
 def _transcript(config: Path, session_id: str) -> Path | None:

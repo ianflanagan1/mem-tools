@@ -32,7 +32,7 @@ class Suggestion:
 
 def suggestions(survey: Survey, locator: Locator, now: float, idle: float) -> list[Suggestion]:
     """Ranked: likely before maybe, then by memory, largest first."""
-    found = []
+    found: list[Suggestion] = []
     sessions = [i for i in survey.items if i.kind == "claude"]
     for item in sessions:
         if survey.own_pids & set(item.pids) or item.idle_since is None:

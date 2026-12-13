@@ -10,5 +10,5 @@ def summary(headroom: Headroom) -> str:
     compressed = f", {size(headroom.compressed)} compressed" if headroom.compressed else ""
     return (
         f"Memory pressure {headroom.level}: {size(headroom.available)} available"
-        f" of {size(headroom.total)}{compressed}, {swap}."
+        + f" of {size(headroom.total)}{compressed}, {swap}."
     )
