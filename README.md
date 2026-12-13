@@ -57,8 +57,15 @@ Claude Code's sessions are read from `~/.claude/sessions`, which isn't a documen
 
 ```sh
 cd ~/projects/cli/mem-tools
-devbox run -- task setup   # uv sync, then links mem into ~/.local/bin
-devbox run -- task test    # pytest
-devbox run -- task lint    # ruff check and format
-devbox run -- task check   # lint, then test, failing on any problem
+devbox run -- task setup   # turns on the git pre-commit hook, builds .venv, links mem into ~/.local/bin, then direnv allow
 ```
+
+## Development
+
+The tools, tasks and their settings come from python-preset-ianf-strict-2, which `pyproject.toml` takes as a dev dependency and `devbox.json` includes, both pinned to its release tag on GitHub.
+
+Before each commit the hook runs `task pre-commit`: it applies ruff's fixes and formatting, then runs ruff, basedpyright, vulture, `uv audit` and the unit tests, and adds the fixers' changes to the commit. Stage everything first (`git add -A`): the hook refuses a commit that leaves changes unstaged or files untracked. `devbox run -- task check` is CI's version: it changes nothing, fails where a fixer would change a file, and runs the integration tests too. `devbox run -- task --list` lists the rest.
+
+Tests are imported by path, so share test helpers through fixtures in `conftest.py`, not by importing it.
+
+To run parallel Claude Code sessions, each in its own worktree, start each with `task agent:start` from the repository root. That needs the agent-worktrees repository checked out at `~/projects/agent-worktrees`; the other tasks work without it. `task setup` links the commands only in the main checkout, never in an agent slot.
