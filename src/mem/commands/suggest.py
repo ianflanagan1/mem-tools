@@ -1,5 +1,20 @@
-"""mem suggest
+"""`mem suggest`: list what's worth stopping, why, and the command that stops it."""
 
+import argparse
+import time
+from typing import final
+
+from cli_kit import cli
+from cli_kit.colour import BOLD, GREY, Style
+from cli_kit.outcome import NothingToDo
+
+from mem import survey
+from mem.commands import headroom, options
+from mem.projects import Locator
+from mem.suggest import LIKELY, suggestions
+from mem.units import size
+
+_DESCRIPTION = """\
 Lists what's worth stopping to free memory, with why and the command that stops it. It runs
 nothing itself.
 
@@ -13,27 +28,30 @@ nothing itself.
 Never suggests the Claude session that ran it.
 """
 
-import time
 
-from cli_kit import cli
-from cli_kit.colour import BOLD, GREY, Style
-from cli_kit.outcome import NothingToDo
+@final
+class _Arguments(argparse.Namespace):
+    """suggest's options, which have defaults, so argparse always gives them."""
 
-from mem import survey
-from mem.commands import headroom, options
-from mem.projects import Locator
-from mem.suggest import LIKELY, suggestions
-from mem.units import size
+    sample: float
+    idle: float
+
+    def __init__(self, *, sample: float, idle: float, **parsed: object) -> None:
+        super().__init__(**parsed)
+        self.sample = sample
+        self.idle = idle
 
 
 def register(subparsers: cli.Subparsers) -> None:
-    parser = subparsers.add_parser(
+    parser = subparsers.add_command(
         "suggest",
-        help="list what's worth stopping, why, and the command that stops it",
-        description=__doc__.split("\n\n", 1)[1],
+        "list what's worth stopping, why, and the command that stops it",
+        _DESCRIPTION,
+        _Arguments,
+        lambda args: suggest(args.sample, args.idle),
     )
-    options.add(parser)
-    parser.set_defaults(run=lambda args: suggest(args.sample, args.idle))
+    options.add_sample(parser)
+    options.add_idle(parser)
 
 
 def suggest(sample: float, idle: float) -> NothingToDo:

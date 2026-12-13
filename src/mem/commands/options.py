@@ -1,4 +1,4 @@
-"""The options every view shares: how long to sample CPU for, and how long idle counts."""
+"""The options the views share: how long to sample CPU for, and how long idle counts."""
 
 import argparse
 
@@ -8,18 +8,20 @@ DEFAULT_SAMPLE = 1.0
 DEFAULT_IDLE = "1h"
 
 
-def add(parser: argparse.ArgumentParser, idle: bool = True) -> None:
-    """Adds --sample, and --idle when the command judges what's idle."""
-    parser.add_argument(
+def add_sample(parser: argparse.ArgumentParser) -> None:
+    """Adds --sample, which every view takes."""
+    _ = parser.add_argument(
         "--sample",
         type=float,
         default=DEFAULT_SAMPLE,
         metavar="seconds",
         help=f"how long to watch CPU use, to tell idle from busy (default {DEFAULT_SAMPLE:g})",
     )
-    if not idle:
-        return
-    parser.add_argument(
+
+
+def add_idle(parser: argparse.ArgumentParser) -> None:
+    """Adds --idle, which a command that judges what's idle takes."""
+    _ = parser.add_argument(
         "--idle",
         type=_duration,
         default=parse_duration(DEFAULT_IDLE),

@@ -1,14 +1,8 @@
-"""mem apps [<filter>]
+"""`mem apps [<filter>]`: list memory use by app; name one to see inside it."""
 
-Lists what's using memory by app: all of a browser's or editor's helper processes as one line,
-each Claude Code session's shells and MCP servers with it, and Docker's containers. Apps under
-50 MB are summed into one line unless you pass --all.
-
-Name an app (any part of it, ignoring case) to see inside it: its items, such as each Claude
-session with its idle time, and theirs, such as each container of a compose project.
-"""
-
+import argparse
 import time
+from typing import final
 
 from cli_kit import cli
 from cli_kit.colour import Style
@@ -20,20 +14,47 @@ from mem.units import size
 
 SMALL = 50 * 2**20
 
+_DESCRIPTION = """\
+Lists what's using memory by app: all of a browser's or editor's helper processes as one line,
+each Claude Code session's shells and MCP servers with it, and Docker's containers. Apps under
+50 MB are summed into one line unless you pass --all.
+
+Name an app (any part of it, ignoring case) to see inside it: its items, such as each Claude
+session with its idle time, and theirs, such as each container of a compose project.
+"""
+
+
+@final
+class _Arguments(argparse.Namespace):
+    """apps's arguments. --all and --sample have defaults, so argparse always gives them."""
+
+    filter: str | None = None
+    depth: int | None = None
+    everything: bool
+    sample: float
+
+    def __init__(self, *, everything: bool, sample: float, **parsed: object) -> None:
+        super().__init__(**parsed)
+        self.everything = everything
+        self.sample = sample
+
 
 def register(subparsers: cli.Subparsers) -> None:
-    parser = subparsers.add_parser(
+    parser = subparsers.add_command(
         "apps",
-        help="list memory use by app; name one to see inside it",
-        description=__doc__.split("\n\n", 1)[1],
+        "list memory use by app; name one to see inside it",
+        _DESCRIPTION,
+        _Arguments,
+        lambda args: apps(args.filter, args.depth, args.everything, args.sample),
     )
-    parser.add_argument("filter", nargs="?", help="show only apps whose name contains this")
-    parser.add_argument(
+    _ = parser.add_argument("filter", nargs="?", help="show only apps whose name contains this")
+    _ = parser.add_argument(
         "--depth", type=int, metavar="levels", help="levels to show (default 1, or 3 with filter)"
     )
-    parser.add_argument("--all", action="store_true", help="list small apps one by one too")
-    options.add(parser, idle=False)
-    parser.set_defaults(run=lambda args: apps(args.filter, args.depth, args.all, args.sample))
+    _ = parser.add_argument(
+        "--all", dest="everything", action="store_true", help="list small apps one by one too"
+    )
+    options.add_sample(parser)
 
 
 def apps(filter: str | None, depth: int | None, everything: bool, sample: float) -> NothingToDo:

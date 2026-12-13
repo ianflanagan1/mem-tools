@@ -1,15 +1,8 @@
-"""mem projects [<filter>]
+"""`mem projects [<filter>]`: list memory use by project and worktree."""
 
-Lists what's using memory by project: each repo under the projects root, then each of its
-worktrees, with the Claude Code sessions working there, the compose projects started there and
-any other process running there. Sessions and containers outside every project are listed
-under "other". The root is ~/projects, or MEM_PROJECTS when that's set.
-
-Name a project (any part of it, ignoring case) to see inside it, down to each session and each
-container. On macOS containers run in a VM, so their memory is inside the VM's, not extra.
-"""
-
+import argparse
 import time
+from typing import final
 
 from cli_kit import cli
 from cli_kit.colour import Style
@@ -19,19 +12,43 @@ from mem import render, survey
 from mem.commands import headroom, options
 from mem.projects import Locator
 
+_DESCRIPTION = """\
+Lists what's using memory by project: each repo under the projects root, then each of its
+worktrees, with the Claude Code sessions working there, the compose projects started there and
+any other process running there. Sessions and containers outside every project are listed
+under "other". The root is ~/projects, or MEM_PROJECTS when that's set.
+
+Name a project (any part of it, ignoring case) to see inside it, down to each session and each
+container. On macOS containers run in a VM, so their memory is inside the VM's, not extra.
+"""
+
+
+@final
+class _Arguments(argparse.Namespace):
+    """projects's arguments. --sample has a default, so argparse always gives it."""
+
+    filter: str | None = None
+    depth: int | None = None
+    sample: float
+
+    def __init__(self, *, sample: float, **parsed: object) -> None:
+        super().__init__(**parsed)
+        self.sample = sample
+
 
 def register(subparsers: cli.Subparsers) -> None:
-    parser = subparsers.add_parser(
+    parser = subparsers.add_command(
         "projects",
-        help="list memory use by project and worktree; name one to see inside it",
-        description=__doc__.split("\n\n", 1)[1],
+        "list memory use by project and worktree; name one to see inside it",
+        _DESCRIPTION,
+        _Arguments,
+        lambda args: projects(args.filter, args.depth, args.sample),
     )
-    parser.add_argument("filter", nargs="?", help="show only projects whose name contains this")
-    parser.add_argument(
+    _ = parser.add_argument("filter", nargs="?", help="show only projects whose name contains this")
+    _ = parser.add_argument(
         "--depth", type=int, metavar="levels", help="levels to show (default 2, or 4 with filter)"
     )
-    options.add(parser, idle=False)
-    parser.set_defaults(run=lambda args: projects(args.filter, args.depth, args.sample))
+    options.add_sample(parser)
 
 
 def projects(filter: str | None, depth: int | None, sample: float) -> NothingToDo:

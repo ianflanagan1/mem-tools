@@ -1,10 +1,8 @@
-"""mem status
+"""`mem status`: how close to the limit, the biggest users, and what could be freed."""
 
-How close the machine is to running out of memory, the apps and projects using the most, and
-how much the suggestions would free. Run with no command, mem does this.
-"""
-
+import argparse
 import time
+from typing import final
 
 from cli_kit import cli
 from cli_kit.colour import GREEN, RED, YELLOW, Style
@@ -20,14 +18,35 @@ from mem.units import size
 TOP = 5
 
 
+_DESCRIPTION = """\
+How close the machine is to running out of memory, the apps and projects using the most, and
+how much the suggestions would free. Run with no command, mem does this.
+"""
+
+
+@final
+class _Arguments(argparse.Namespace):
+    """status's options, which have defaults, so argparse always gives them."""
+
+    sample: float
+    idle: float
+
+    def __init__(self, *, sample: float, idle: float, **parsed: object) -> None:
+        super().__init__(**parsed)
+        self.sample = sample
+        self.idle = idle
+
+
 def register(subparsers: cli.Subparsers) -> None:
-    parser = subparsers.add_parser(
+    parser = subparsers.add_command(
         "status",
-        help="how close to the limit, the biggest users, and what could be freed",
-        description=__doc__.split("\n\n", 1)[1],
+        "how close to the limit, the biggest users, and what could be freed",
+        _DESCRIPTION,
+        _Arguments,
+        lambda args: status(args.sample, args.idle),
     )
-    options.add(parser)
-    parser.set_defaults(run=lambda args: status(args.sample, args.idle))
+    options.add_sample(parser)
+    options.add_idle(parser)
 
 
 def status(sample: float, idle: float) -> NothingToDo:
