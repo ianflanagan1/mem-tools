@@ -8,8 +8,9 @@ from cli_kit import cli
 from cli_kit.colour import Style
 from cli_kit.outcome import NothingToDo, Precondition
 
-from mem import render, survey
+from mem import platforms, render, survey
 from mem.commands import headroom, options
+from mem.platforms import Platform
 from mem.projects import Locator
 
 _DESCRIPTION = """\
@@ -42,7 +43,7 @@ def register(subparsers: cli.Subparsers) -> None:
         "list memory use by project and worktree; name one to see inside it",
         _DESCRIPTION,
         _Arguments,
-        lambda args: projects(args.filter, args.depth, args.sample),
+        lambda args: projects(args.filter, args.depth, args.sample, platforms.current()),
     )
     _ = parser.add_argument("filter", nargs="?", help="show only projects whose name contains this")
     _ = parser.add_argument(
@@ -51,8 +52,10 @@ def register(subparsers: cli.Subparsers) -> None:
     options.add_sample(parser)
 
 
-def projects(name_filter: str | None, depth: int | None, sample: float) -> NothingToDo:
-    found = survey.take(sample)
+def projects(
+    name_filter: str | None, depth: int | None, sample: float, platform: Platform
+) -> NothingToDo:
+    found = survey.take(sample, platform)
     nodes = render.by_project(found.items, Locator(survey.projects_root()), time.time())
     if name_filter:
         nodes = render.matching(nodes, name_filter)

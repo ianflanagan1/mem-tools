@@ -1,11 +1,12 @@
 import os
 from pathlib import Path
 
+from mem import platforms
 from mem.processes import container_id, snapshot
 
 
 def test_the_snapshot_includes_this_process_with_its_memory_and_directory():
-    me = next(p for p in snapshot(0.1) if p.pid == os.getpid())
+    me = next(p for p in snapshot(0.1, platforms.current()) if p.pid == os.getpid())
     assert me.memory > 0
     assert me.cwd == Path.cwd()
     assert me.ppid == os.getppid()

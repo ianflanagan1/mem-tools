@@ -1,3 +1,4 @@
+from mem import platforms
 from mem.system import CRITICAL, NORMAL, WARNING, compressed_bytes, headroom, linux_level
 
 
@@ -34,6 +35,6 @@ def test_compressed_memory_is_read_from_vm_stat():
 
 
 def test_this_machines_headroom_is_read():
-    room = headroom()
+    room = headroom(platforms.current())
     assert room.level in (NORMAL, WARNING, CRITICAL)
     assert 0 < room.available <= room.total

@@ -8,8 +8,9 @@ from cli_kit import cli
 from cli_kit.colour import GREEN, RED, YELLOW, Style
 from cli_kit.outcome import NothingToDo
 
-from mem import render, survey
+from mem import platforms, render, survey
 from mem.commands import headroom, options
+from mem.platforms import Platform
 from mem.projects import Locator
 from mem.suggest import suggestions
 from mem.system import CRITICAL, WARNING
@@ -43,14 +44,14 @@ def register(subparsers: cli.Subparsers) -> None:
         "how close to the limit, the biggest users, and what could be freed",
         _DESCRIPTION,
         _Arguments,
-        lambda args: status(args.sample, args.idle),
+        lambda args: status(args.sample, args.idle, platforms.current()),
     )
     options.add_sample(parser)
     options.add_idle(parser)
 
 
-def status(sample: float, idle: float) -> NothingToDo:
-    found = survey.take(sample)
+def status(sample: float, idle: float, platform: Platform) -> NothingToDo:
+    found = survey.take(sample, platform)
     now = time.time()
     locator = Locator(survey.projects_root())
     colour = Style.for_stream()

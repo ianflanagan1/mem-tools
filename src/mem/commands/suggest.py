@@ -8,8 +8,9 @@ from cli_kit import cli
 from cli_kit.colour import BOLD, GREY, Style
 from cli_kit.outcome import NothingToDo
 
-from mem import survey
+from mem import platforms, survey
 from mem.commands import headroom, options
+from mem.platforms import Platform
 from mem.projects import Locator
 from mem.suggest import LIKELY, suggestions
 from mem.units import size
@@ -48,14 +49,14 @@ def register(subparsers: cli.Subparsers) -> None:
         "list what's worth stopping, why, and the command that stops it",
         _DESCRIPTION,
         _Arguments,
-        lambda args: suggest(args.sample, args.idle),
+        lambda args: suggest(args.sample, args.idle, platforms.current()),
     )
     options.add_sample(parser)
     options.add_idle(parser)
 
 
-def suggest(sample: float, idle: float) -> NothingToDo:
-    found = survey.take(sample)
+def suggest(sample: float, idle: float, platform: Platform) -> NothingToDo:
+    found = survey.take(sample, platform)
     ranked = suggestions(found, Locator(survey.projects_root()), time.time(), idle)
     if not ranked:
         return NothingToDo(f"Nothing worth stopping. {headroom.summary(found.headroom)}")

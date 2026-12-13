@@ -8,6 +8,7 @@ import psutil
 
 from mem import claude, docker, grouping, processes, system
 from mem.model import Item, Proc
+from mem.platforms import Platform
 from mem.system import Headroom
 
 
@@ -21,14 +22,14 @@ class Survey:
     own_pids: set[int]
 
 
-def take(sample_seconds: float) -> Survey:
-    procs = processes.snapshot(sample_seconds)
+def take(sample_seconds: float, platform: Platform) -> Survey:
+    procs = processes.snapshot(sample_seconds, platform)
     sessions = claude.sessions(claude.config_dir())
     items = grouping.items(procs, sessions, sample_seconds, vm_stop(procs))
     containers = docker.containers()
     if containers:
         items += docker.items(containers, in_vm=any(item.kind == "vm" for item in items))
-    return Survey(system.headroom(), items, containers is not None, _ancestors())
+    return Survey(system.headroom(platform), items, containers is not None, _ancestors())
 
 
 def vm_stop(procs: list[Proc]) -> str | None:

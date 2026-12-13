@@ -8,11 +8,13 @@ both, since caches fill what's free and are given up on demand.
 
 import re
 import subprocess
-import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import assert_never
 
 import psutil
+
+from mem.platforms import Platform
 
 NORMAL, WARNING, CRITICAL = "normal", "warning", "critical"
 
@@ -38,15 +40,19 @@ class Headroom:
     compressed: int | None = None
 
 
-def headroom() -> Headroom:
+def headroom(platform: Platform) -> Headroom:
     memory = psutil.virtual_memory()
     swap = psutil.swap_memory().used
-    if sys.platform == "darwin":
-        return Headroom(_macos_level(), memory.total, memory.available, swap, _compressed())
-    pressure = Path("/proc/pressure/memory")
-    text = pressure.read_text() if pressure.exists() else None
-    level = linux_level(text, memory.available / memory.total)
-    return Headroom(level, memory.total, memory.available, swap)
+    match platform:
+        case Platform.MAC:
+            return Headroom(_macos_level(), memory.total, memory.available, swap, _compressed())
+        case Platform.LINUX:
+            pressure = Path("/proc/pressure/memory")
+            text = pressure.read_text() if pressure.exists() else None
+            level = linux_level(text, memory.available / memory.total)
+            return Headroom(level, memory.total, memory.available, swap)
+        case _:
+            assert_never(platform)
 
 
 def linux_level(psi: str | None, available_share: float) -> str:

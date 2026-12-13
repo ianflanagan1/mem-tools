@@ -8,8 +8,9 @@ from cli_kit import cli
 from cli_kit.colour import Style
 from cli_kit.outcome import NothingToDo, Precondition
 
-from mem import render, survey
+from mem import platforms, render, survey
 from mem.commands import headroom, options
+from mem.platforms import Platform
 from mem.units import size
 
 SMALL = 50 * 2**20
@@ -45,7 +46,13 @@ def register(subparsers: cli.Subparsers) -> None:
         "list memory use by app; name one to see inside it",
         _DESCRIPTION,
         _Arguments,
-        lambda args: apps(args.filter, args.depth, everything=args.everything, sample=args.sample),
+        lambda args: apps(
+            args.filter,
+            args.depth,
+            everything=args.everything,
+            sample=args.sample,
+            platform=platforms.current(),
+        ),
     )
     _ = parser.add_argument("filter", nargs="?", help="show only apps whose name contains this")
     _ = parser.add_argument(
@@ -58,9 +65,14 @@ def register(subparsers: cli.Subparsers) -> None:
 
 
 def apps(
-    name_filter: str | None, depth: int | None, *, everything: bool, sample: float
+    name_filter: str | None,
+    depth: int | None,
+    *,
+    everything: bool,
+    sample: float,
+    platform: Platform,
 ) -> NothingToDo:
-    found = survey.take(sample)
+    found = survey.take(sample, platform)
     nodes = render.by_app(found.items, time.time())
     small = []
     if name_filter:
