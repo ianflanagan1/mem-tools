@@ -21,5 +21,5 @@ def test_durations_are_typed_with_a_unit():
 
 
 def test_a_duration_without_a_unit_is_refused():
-    with pytest.raises(ValueError):
-        parse_duration("2")
+    with pytest.raises(ValueError, match="not a duration"):
+        _ = parse_duration("2")

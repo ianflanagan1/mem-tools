@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from pathlib import Path
 
 from mem.model import Item, Part
@@ -10,7 +11,7 @@ NOW = 100_000.0
 HOUR = 3600.0
 
 
-def survey(*items: Item, docker_running: bool = True, own: set[int] = frozenset()) -> Survey:
+def survey(*items: Item, docker_running: bool = True, own: Iterable[int] = ()) -> Survey:
     return Survey(Headroom("normal", 0, 0, 0), list(items), docker_running, set(own))
 
 

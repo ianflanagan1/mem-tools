@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import final, override
 
 from cli_kit.colour import Style
 
@@ -9,17 +10,37 @@ from mem.render import OTHER, by_app, by_project, lines, matching
 NOW = 10_000.0
 
 
+@final
 class FakeLocator(Locator):
     def __init__(self, places: dict[str, Place]) -> None:
+        super().__init__(Path("/"))
         self.places = places
 
+    @override
     def place(self, directory: Path) -> Place | None:
         return self.places.get(str(directory))
 
 
-def item(kind: str, name: str, memory: int, cwd: str | None = None, **fields) -> Item:
+def item(
+    kind: str,
+    name: str,
+    memory: int,
+    cwd: str | None = None,
+    *,
+    idle_since: float | None = None,
+    parts: list[Part] | None = None,
+) -> Item:
     app = {"claude": "Claude Code", "compose": "Docker containers"}.get(kind, name)
-    return Item(kind, app, name, memory, [memory], Path(cwd) if cwd else None, **fields)
+    return Item(
+        kind,
+        app,
+        name,
+        memory,
+        [memory],
+        Path(cwd) if cwd else None,
+        idle_since=idle_since,
+        parts=parts or [],
+    )
 
 
 def test_apps_are_listed_largest_first_with_their_items_inside():
@@ -57,7 +78,7 @@ def test_a_project_with_several_worktrees_lists_each_with_its_items():
 def test_sessions_and_containers_outside_every_project_are_listed_under_other_last():
     locator = FakeLocator({"/p/a": Place("a")})
     nodes = by_project(
-        [item("claude", "s1", 99, "/tmp"), item("claude", "s2", 1, "/p/a")], locator, NOW
+        [item("claude", "s1", 99, "/elsewhere"), item("claude", "s2", 1, "/p/a")], locator, NOW
     )
     assert [n.label for n in nodes] == ["a", OTHER]
 
@@ -75,7 +96,8 @@ def test_an_idle_sessions_line_says_how_long_its_been_idle():
 def test_depth_hides_deeper_levels_and_says_how_many_it_hides():
     nodes = by_app([item("claude", "s1", 10), item("claude", "s2", 30)], NOW)
     [line] = lines(nodes, 1, Style(enabled=False))
-    assert line.startswith("Claude Code") and "×2" in line
+    assert line.startswith("Claude Code")
+    assert "×2" in line
     assert len(lines(nodes, 2, Style(enabled=False))) == 3
 
 

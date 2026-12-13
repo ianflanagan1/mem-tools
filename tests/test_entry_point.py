@@ -10,7 +10,9 @@ BIN = Path(sys.prefix) / "bin" / "mem"
 
 def launch(*args: str, cwd: Path, command: Path = BIN) -> subprocess.CompletedProcess[str]:
     env = os.environ | {"NO_COLOR": "1"}
-    return subprocess.run([command, *args], capture_output=True, text=True, cwd=cwd, env=env)
+    return subprocess.run(
+        [command, *args], capture_output=True, text=True, cwd=cwd, env=env, check=False
+    )
 
 
 def test_help_lists_the_commands(tmp_path: Path):
@@ -28,7 +30,7 @@ def test_with_no_command_it_shows_the_status(tmp_path: Path):
 
 
 def test_it_works_through_a_symlink(tmp_path: Path):
-    os.symlink(BIN, tmp_path / "mem")
+    (tmp_path / "mem").symlink_to(BIN)
     assert launch("--help", cwd=tmp_path, command=tmp_path / "mem").returncode == 0
 
 
