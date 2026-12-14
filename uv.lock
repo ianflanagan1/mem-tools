@@ -16,8 +16,8 @@ wheels = [
 
 [[package]]
 name = "cli-kit"
-version = "0.2.0"
-source = { git = "https://github.com/ianflanagan1/cli-kit?branch=main#87a4aa5008b36ceb66def5985e36ad5ade222cc0" }
+version = "0.2.1"
+source = { git = "https://github.com/ianflanagan1/cli-kit?branch=main#b9ec1f7488288559388661562e029b58cc9b3cbc" }
 dependencies = [
     { name = "msgspec" },
 ]
